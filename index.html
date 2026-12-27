@@ -15429,9 +15429,6 @@ ${String(e6)}`), new Response(r, { status: 500, headers: { "Content-Type": "text
     const due = db2.invoices.reduce((a, inv) => a + Math.max(0, invoiceTotals(inv).total - paidFor(inv.id, db2.payments)), 0);
     const collected = db2.payments.reduce((a, p) => a + p.amount, 0);
     const trucksBusy = db2.trucks.filter((t) => t.status === "\u0641\u064A \u0631\u062D\u0644\u0629").length;
-    const counts = STAGES.map((_, i) => db2.shipments.filter((s) => s.stage === i).length);
-    const maxCount = Math.max(...counts, 1);
-    const moves = db2.shipments.flatMap((s) => s.log.map((l) => ({ ...l, sid: s.id, client: s.clientId }))).sort((a, b) => a.at < b.at ? 1 : -1).slice(0, 8);
     const recent = [...db2.shipments].sort((a, b) => a.createdAt < b.createdAt ? 1 : -1).slice(0, 6);
     return /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsxs("section", { className: "stats", children: [
@@ -15439,40 +15436,6 @@ ${String(e6)}`), new Response(r, { status: 500, headers: { "Content-Type": "text
         /* @__PURE__ */ jsx(Stat, { label: "\u0645\u0633\u062A\u062D\u0642\u0627\u062A \u063A\u064A\u0631 \u0645\u062D\u0635\u0644\u0629", value: sar(due), tone: "warn" }),
         /* @__PURE__ */ jsx(Stat, { label: "\u0627\u0644\u0645\u062D\u0635\u0651\u0644", value: sar(collected), tone: "good", hint: db2.payments.length + " \u0633\u0646\u062F \u0642\u0628\u0636" }),
         /* @__PURE__ */ jsx(Stat, { label: "\u0634\u0627\u062D\u0646\u0627\u062A \u0641\u064A \u0631\u062D\u0644\u0629", value: fmt(trucksBusy), hint: db2.trucks.length + " \u0634\u0627\u062D\u0646\u0629 \u0641\u064A \u0627\u0644\u0623\u0633\u0637\u0648\u0644" })
-      ] }),
-      /* @__PURE__ */ jsxs("section", { className: "card", children: [
-        /* @__PURE__ */ jsxs("div", { className: "card-head", children: [
-          /* @__PURE__ */ jsx("h2", { children: "\u0645\u0633\u0627\u0631 \u0627\u0644\u0634\u062D\u0646\u0627\u062A" }),
-          /* @__PURE__ */ jsxs("span", { className: "muted", children: [
-            db2.shipments.length,
-            " \u0634\u062D\u0646\u0629"
-          ] })
-        ] }),
-        /* @__PURE__ */ jsx("div", { className: "pipe", children: STAGES.map((st2, i) => /* @__PURE__ */ jsxs("button", { className: "pipe-row", onClick: () => go2({ k: "shipments" }), children: [
-          /* @__PURE__ */ jsx("span", { className: "dot " + STAGE_CLASS[i] }),
-          /* @__PURE__ */ jsx("span", { className: "pipe-name", children: st2 }),
-          /* @__PURE__ */ jsx("span", { className: "pipe-bar", children: /* @__PURE__ */ jsx("i", { className: STAGE_CLASS[i], style: { width: Math.round(counts[i] / maxCount * 100) + "%" } }) }),
-          /* @__PURE__ */ jsx("span", { className: "pipe-count", children: counts[i] })
-        ] }, st2)) })
-      ] }),
-      /* @__PURE__ */ jsxs("section", { className: "card", children: [
-        /* @__PURE__ */ jsxs("div", { className: "card-head", children: [
-          /* @__PURE__ */ jsx("h2", { children: "\u0622\u062E\u0631 \u0627\u0644\u062D\u0631\u0643\u0627\u062A" }),
-          /* @__PURE__ */ jsx("span", { className: "muted", children: "\u0633\u062C\u0644 \u062A\u0644\u0642\u0627\u0626\u064A" })
-        ] }),
-        /* @__PURE__ */ jsx("ul", { className: "feed", children: moves.map((m) => /* @__PURE__ */ jsxs("li", { onClick: () => go2({ k: "shipment", id: m.sid }), children: [
-          /* @__PURE__ */ jsx("span", { className: "feed-dot" }),
-          /* @__PURE__ */ jsxs("div", { children: [
-            /* @__PURE__ */ jsx("p", { children: m.text }),
-            /* @__PURE__ */ jsxs("span", { className: "muted", children: [
-              m.sid,
-              " \xB7 ",
-              m.user,
-              " \xB7 ",
-              dtm(m.at)
-            ] })
-          ] })
-        ] }, m.id)) })
       ] }),
       /* @__PURE__ */ jsxs("section", { className: "card", children: [
         /* @__PURE__ */ jsxs("div", { className: "card-head", children: [
@@ -15590,7 +15553,6 @@ ${String(e6)}`), new Response(r, { status: 500, headers: { "Content-Type": "text
     const s = db2.shipments.find((x) => x.id === id2);
     if (!s) return /* @__PURE__ */ jsx("section", { className: "card", children: /* @__PURE__ */ jsx("p", { children: "\u0627\u0644\u0634\u062D\u0646\u0629 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F\u0629" }) });
     const inv = db2.invoices.find((i) => i.id === s.invoiceId);
-    const trip = db2.trips.find((t) => t.id === s.tripId);
     const advance = () => {
       if (s.stage >= 6) return;
       const next = s.stage + 1;
@@ -15630,18 +15592,12 @@ ${String(e6)}`), new Response(r, { status: 500, headers: { "Content-Type": "text
       notify("\u062A\u0645 \u0625\u0635\u062F\u0627\u0631 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 " + invId);
       setTab("invoice");
     };
-    const linkTrip = (t) => {
-      setDb((x) => ({ ...x, trips: x.trips.map((tr) => tr.id === t.id ? { ...tr, shipmentIds: [...tr.shipmentIds, s.id] } : tr) }));
-      patchShipment(s.id, (x) => log({ ...x, tripId: t.id }, "\u0631\u0628\u0637 \u0627\u0644\u0634\u062D\u0646\u0629 \u0628\u0627\u0644\u0631\u062D\u0644\u0629 " + t.id + " \u2014 " + t.from + " \u0625\u0644\u0649 " + t.to));
-      notify("\u062A\u0645 \u0631\u0628\u0637 \u0627\u0644\u0634\u062D\u0646\u0629 \u0628\u0627\u0644\u0631\u062D\u0644\u0629 " + t.id);
-    };
     const tabs = [
       { k: "data", label: "\u0628\u064A\u0627\u0646\u0627\u062A" },
       { k: "docs", label: "\u0627\u0644\u0645\u0633\u062A\u0646\u062F\u0627\u062A " + s.docs.length },
       { k: "exp", label: "\u0627\u0644\u0645\u0635\u0627\u0631\u064A\u0641 " + s.expenses.length },
       { k: "log", label: "\u062D\u0631\u0643\u0629 \u0627\u0644\u0639\u0645\u0644\u064A\u0629 " + s.log.length },
-      { k: "invoice", label: "\u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629" },
-      { k: "trip", label: "\u0627\u0644\u0631\u062D\u0644\u0629" }
+      { k: "invoice", label: "\u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629" }
     ];
     return /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsx("button", { className: "back", onClick: () => go2({ k: "shipments" }), children: "\u2039 \u0627\u0644\u0634\u062D\u0646\u0627\u062A" }),
@@ -15856,42 +15812,6 @@ ${String(e6)}`), new Response(r, { status: 500, headers: { "Content-Type": "text
           /* @__PURE__ */ jsx("p", { className: "muted", children: "\u062A\u064F\u0635\u062F\u0631 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0645\u0646 \u0645\u0635\u0627\u0631\u064A\u0641 \u0627\u0644\u0634\u062D\u0646\u0629 \u0639\u0644\u0649 \u062D\u0633\u0627\u0628 \u0627\u0644\u0639\u0645\u064A\u0644 \u0645\u0639 \u0623\u062A\u0639\u0627\u0628 \u0627\u0644\u062A\u062E\u0644\u064A\u0635 \u0648\u0636\u0631\u064A\u0628\u0629 \u0627\u0644\u0642\u064A\u0645\u0629 \u0627\u0644\u0645\u0636\u0627\u0641\u0629." }),
           /* @__PURE__ */ jsx("button", { className: "btn primary wide", onClick: makeInvoice, children: "\u062A\u0648\u0644\u064A\u062F \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0645\u0646 \u0627\u0644\u0634\u062D\u0646\u0629" })
         ] }) : /* @__PURE__ */ jsx("p", { className: "muted", children: "\u062A\u064F\u0635\u062F\u0631 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0628\u0639\u062F \u0645\u0631\u062D\u0644\u0629 \u0627\u0644\u0625\u0641\u0631\u0627\u062C." })
-      ] }),
-      tab === "trip" && /* @__PURE__ */ jsxs("section", { className: "card", children: [
-        /* @__PURE__ */ jsx("div", { className: "card-head", children: /* @__PURE__ */ jsx("h2", { children: "\u0627\u0644\u0631\u062D\u0644\u0629" }) }),
-        trip ? /* @__PURE__ */ jsxs("div", { className: "trip-card", onClick: () => go2({ k: "trip", id: trip.id }), children: [
-          /* @__PURE__ */ jsxs("div", { className: "trip-top", children: [
-            /* @__PURE__ */ jsx("strong", { children: trip.id }),
-            /* @__PURE__ */ jsx("span", { className: "badge " + (trip.status === "\u0645\u0643\u062A\u0645\u0644\u0629" ? "ok" : trip.status === "\u062C\u0627\u0631\u064A\u0629" ? "mid" : "wait"), children: trip.status })
-          ] }),
-          /* @__PURE__ */ jsxs("p", { children: [
-            trip.from,
-            " \u2190 ",
-            trip.to,
-            " \xB7 ",
-            dmy(trip.date)
-          ] }),
-          /* @__PURE__ */ jsxs("p", { className: "muted", children: [
-            db2.trucks.find((t) => t.id === trip.truckId)?.plate,
-            " \xB7 ",
-            db2.trucks.find((t) => t.id === trip.truckId)?.driver
-          ] })
-        ] }) : /* @__PURE__ */ jsxs(Fragment2, { children: [
-          /* @__PURE__ */ jsx("p", { className: "muted", children: "\u0644\u0645 \u062A\u064F\u0631\u0628\u0637 \u0627\u0644\u0634\u062D\u0646\u0629 \u0628\u0631\u062D\u0644\u0629 \u0628\u0639\u062F." }),
-          /* @__PURE__ */ jsx("ul", { className: "rows", children: db2.trips.filter((t) => t.status !== "\u0645\u0643\u062A\u0645\u0644\u0629").map((t) => /* @__PURE__ */ jsxs("li", { children: [
-            /* @__PURE__ */ jsxs("div", { className: "row-main", children: [
-              /* @__PURE__ */ jsx("strong", { children: t.id }),
-              /* @__PURE__ */ jsxs("span", { children: [
-                t.from,
-                " \u2190 ",
-                t.to,
-                " \xB7 ",
-                dmy(t.date)
-              ] })
-            ] }),
-            /* @__PURE__ */ jsx("button", { className: "btn small", onClick: () => linkTrip(t), children: "\u0631\u0628\u0637" })
-          ] }, t.id)) })
-        ] })
       ] })
     ] });
   }
